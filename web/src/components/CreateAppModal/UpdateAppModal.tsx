@@ -65,16 +65,48 @@ export function UpdateAppModal({
             </label>
           </>
         ) : (
-          <label>
-            New expiration · local time
-            <input
-              required
-              className="cat-control"
-              type="datetime-local"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-            />
-          </label>
+          <>
+            <p>Current expiration · {new Date(app.spec.expirationDate).toLocaleString()}</p>
+            <div
+              className="cat-toolbar"
+              role="group"
+              aria-label="Extend from current expiration or now"
+            >
+              {[1, 6, 24].map((h) => (
+                <button
+                  className="btn btn-secondary"
+                  key={h}
+                  type="button"
+                  onClick={() => {
+                    const next = new Date(
+                      Math.ceil(
+                        (Math.max(Date.now(), Date.parse(app.spec.expirationDate)) + h * 3600000) /
+                          60000,
+                      ) * 60000,
+                    );
+                    setDate(
+                      new Date(next.getTime() - next.getTimezoneOffset() * 60000)
+                        .toISOString()
+                        .slice(0, 16),
+                    );
+                    warn(false);
+                  }}
+                >
+                  +{h}h
+                </button>
+              ))}
+            </div>
+            <label>
+              New expiration · local time
+              <input
+                required
+                className="cat-control"
+                type="datetime-local"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+              />
+            </label>
+          </>
         )}
         {(update.isError || del.isError) && (
           <p role="alert">{describeError(remove ? del.error : update.error)}</p>

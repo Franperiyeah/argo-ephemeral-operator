@@ -19,12 +19,45 @@ let rows: App[] = demo
         targetRevision,
         repoURL: 'https://github.com/example/' + name + '.git',
         path: 'deploy/preview',
+        syncPolicy: { automated: { selfHeal: true, prune: false } },
         expirationDate: date(h),
       },
       status: {
         phase,
+        lastSyncTime: phase === 'Active' ? date(-0.15 * (i + 1)) : undefined,
         namespace: 'preview-' + name,
-        message: phase === 'Failed' ? 'Revision unavailable in the example repository.' : undefined,
+        argoApplicationName: 'preview-' + name,
+        conditions:
+          phase === 'Failed'
+            ? [
+                {
+                  type: 'Ready',
+                  status: 'False',
+                  reason: 'RevisionNotFound',
+                  message: 'Check that the requested revision exists in Git.',
+                  lastTransitionTime: date(-0.2),
+                },
+                {
+                  type: 'NamespaceReady',
+                  status: 'True',
+                  reason: 'Created',
+                  message: 'Deployment namespace created.',
+                  lastTransitionTime: date(-1),
+                },
+              ]
+            : phase === 'Active'
+              ? [
+                  {
+                    type: 'Ready',
+                    status: 'True',
+                    reason: 'Synced',
+                    message: 'Application matches the requested revision.',
+                    lastTransitionTime: date(-0.15 * (i + 1)),
+                  },
+                ]
+              : [],
+        message:
+          phase === 'Failed' ? 'Argo CD could not resolve the requested Git revision.' : undefined,
       },
     }))
   : [];
@@ -61,7 +94,17 @@ export const demoAdapter: import('axios').AxiosAdapter = async (config) => {
     if (config.method === 'delete') rows = rows.filter((r) => r !== app);
     if (config.method === 'patch')
       rows = rows.map((r) =>
-        r === app ? { ...app, spec: { ...app.spec, ...JSON.parse(config.data).spec } } : r,
+        r === app
+          ? {
+              ...app,
+              status:
+                app.status.phase === 'Expiring' &&
+                Date.parse(JSON.parse(config.data).spec.expirationDate) > Date.now() + 3600000
+                  ? { ...app.status, phase: 'Active' as const }
+                  : app.status,
+              spec: { ...app.spec, ...JSON.parse(config.data).spec },
+            }
+          : r,
       );
     data = rows.find(match(name, ns));
   }

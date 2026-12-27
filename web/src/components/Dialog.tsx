@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { ReactNode, useEffect, useRef } from 'react';
 export function Dialog({
   drawer = false,
@@ -26,7 +27,7 @@ export function Dialog({
       <div className={drawer ? 'cat-page-header cat-dialog-header' : 'cat-page-header'}>
         <h2>{title}</h2>
         <button className="icon" aria-label="Close" onClick={close}>
-          ×
+          <Icon name="close" size={18} />
         </button>
       </div>
       {children}

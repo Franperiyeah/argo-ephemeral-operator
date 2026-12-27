@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { UpdateAppModal } from '../../components/CreateAppModal/UpdateAppModal';
+import { Flow } from '../../components/Flow';
+import { Icon } from '../../components/Icon';
+import { notify } from '../../components/Feedback';
 import { describeError } from '../../api/client';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useEphemeralApp } from '../../hooks/useEphemeralApps';
@@ -16,13 +21,36 @@ export function EnvironmentDetail() {
     error,
     refetch,
   } = useEphemeralApp(name!, params.get('namespace') || 'default');
+  const [editing, edit] = useState(false);
   const auto = a?.spec.syncPolicy?.automated;
   return (
     <>
-      <Link to="/environments">← Environments</Link>
+      <Link className="back" to="/environments">
+        ← Environments
+      </Link>
       <div className="cat-page-header">
         <h1>{name}</h1>
-        {a && <StatusBadge phase={a.status?.phase} />}
+        {a && (
+          <div className="cat-toolbar">
+            <StatusBadge phase={a.status?.phase || 'Pending'} />
+            <button
+              className="btn btn-secondary"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(location.href);
+                  notify('Link copied');
+                } catch {
+                  notify('Copy the URL from your address bar.');
+                }
+              }}
+            >
+              <Icon name="copy" /> Copy link
+            </button>
+            <button className="btn btn-primary" onClick={() => edit(true)}>
+              <Icon name="clock" /> Change expiration
+            </button>
+          </div>
+        )}
       </div>
       {isLoading && <Loading />}
       {isError && (
@@ -36,9 +64,17 @@ export function EnvironmentDetail() {
       {a && (
         <>
           {a.status?.message && <p className="cat-panel">{a.status.message}</p>}
+          {editing && <UpdateAppModal app={a} remove={false} onClose={() => edit(false)} />}
+          <section className="cat-panel topology">
+            <div className="cat-toolbar">
+              <h2>Deployment path</h2>
+              <Countdown date={a.spec.expirationDate} />
+            </div>
+            <Flow app={a} />
+          </section>
           <div className="inspect">
             {Object.entries({
-              Deployment: {
+              Source: {
                 'Resource namespace': a.metadata.namespace || 'default',
                 'Deployment namespace': a.status?.namespace,
                 'Argo CD application': a.status?.argoApplicationName,
@@ -47,7 +83,6 @@ export function EnvironmentDetail() {
                 Revision: a.spec.targetRevision || 'HEAD',
               },
               Lifecycle: {
-                'Time remaining': <Countdown date={a.spec.expirationDate} />,
                 Created: local(a.metadata.creationTimestamp),
                 Expires: local(a.spec.expirationDate),
                 'Last sync': local(a.status?.lastSyncTime),
@@ -78,7 +113,7 @@ export function EnvironmentDetail() {
               <h2>Conditions</h2>
               {a.status?.conditions?.length ? (
                 a.status.conditions.map((c) => (
-                  <p key={c.type}>
+                  <p className="condition" key={c.type}>
                     <strong>
                       {c.type} · {c.status}
                     </strong>

@@ -1,3 +1,4 @@
+import { Icon } from '../../components/Icon';
 import { checkAccess } from '../../api/ephemeralApps';
 import { describeError } from '../../api/client';
 import { Link } from 'react-router-dom';
@@ -43,12 +44,28 @@ export function Settings() {
   return (
     <>
       <h1>Settings</h1>
-      <article className="cat-panel">
-        <h2>Cluster access</h2>
+      <article className="cat-panel access">
+        <h2>
+          <Icon name="layers" /> Cluster access
+        </h2>
         {demo ? (
-          <p>
-            Local demo · No cluster is connected. Changes reset on reload. Credentials are disabled.
-          </p>
+          <>
+            <p>
+              Local demo · No cluster is connected. Changes reset on reload. Credentials are
+              disabled.
+            </p>
+            <dl>
+              <div>
+                <dt>Backend</dt>
+                <dd>In-memory data</dd>
+              </div>
+              <div>
+                <dt>Writes to Kubernetes</dt>
+                <dd>Disabled</dd>
+              </div>
+            </dl>
+            <Link to="/environments">Open environments</Link>
+          </>
         ) : (
           <form
             onSubmit={(e) => {

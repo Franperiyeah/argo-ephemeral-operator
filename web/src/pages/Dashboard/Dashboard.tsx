@@ -1,5 +1,6 @@
+import { Icon } from '../../components/Icon';
 import { describeError } from '../../api/client';
-import { Feedback, Loading } from '../../components/Feedback';
+import { Loading } from '../../components/Feedback';
 import { useState } from 'react';
 import { useEphemeralApps, useMetrics } from '../../hooks/useEphemeralApps';
 import { MetricsCards } from '../../components/MetricsCards/MetricsCards';
@@ -11,11 +12,20 @@ export function Dashboard() {
   const [create, setCreate] = useState(false);
   return (
     <>
-      <Feedback />
       <div className="cat-page-header">
         <div>
           <h1>Environments</h1>
-          <p>Manage temporary deployments and their expiration.</p>
+          {apps.dataUpdatedAt > 0 && (
+            <small className="stamp">
+              <span className={apps.isError ? 'stale' : ''} />
+              {apps.isError ? 'Last successful update' : 'Updated'}{' '}
+              {new Date(apps.dataUpdatedAt).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+              })}
+            </small>
+          )}
         </div>
         <div className="cat-toolbar">
           <button
@@ -26,7 +36,7 @@ export function Dashboard() {
               metrics.refetch();
             }}
           >
-            ↻ Refresh
+            <Icon name="refresh" /> Refresh
           </button>
           <button className="btn btn-primary" onClick={() => setCreate(true)}>
             ＋ Create environment
