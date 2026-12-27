@@ -65,5 +65,11 @@ export const demoAdapter: import('axios').AxiosAdapter = async (config) => {
       );
     data = rows.find(match(name, ns));
   }
-  return { data, status: 200, statusText: 'OK', headers: {}, config };
+  return {
+    data,
+    status: config.method === 'delete' ? 204 : config.method === 'post' ? 201 : 200,
+    statusText: '',
+    headers: {},
+    config,
+  };
 };

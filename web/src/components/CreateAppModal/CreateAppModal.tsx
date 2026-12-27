@@ -1,3 +1,4 @@
+import { describeError } from '../../api/client';
 import { notify } from '../Feedback';
 import { useState } from 'react';
 import { Dialog } from '../Dialog';
@@ -52,6 +53,11 @@ export function CreateAppModal({ onClose }: { onClose: () => void }) {
     if (!name || !repoURL || !path || !(Date.parse(date) > Date.now())) {
       show(0);
       report('Enter a name, repository, path and future expiration.');
+      return;
+    }
+    if (name === 'create') {
+      show(0);
+      report('The API reserves the name "create". Choose a different name.');
       return;
     }
     function refs(i: number) {
@@ -251,7 +257,7 @@ export function CreateAppModal({ onClose }: { onClose: () => void }) {
           </div>
           {(error || create.isError) && (
             <p role="alert" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
-              {error || 'Could not create the environment. Check the configuration and access.'}
+              {error || describeError(create.error)}
             </p>
           )}
         </form>

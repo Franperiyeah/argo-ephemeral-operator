@@ -1,10 +1,37 @@
-import { useState } from 'react';
+import { checkAccess } from '../../api/ephemeralApps';
+import { describeError } from '../../api/client';
+import { Link } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { demo } from '../../api/demo';
 export function Settings() {
   const [token, set] = useState(''),
     [msg, notify] = useState('');
   const client = useQueryClient();
+  const [busy, checking] = useState(false);
+  const [connected, mark] = useState(false);
+  const pending = useRef<AbortController>();
+  useEffect(() => () => pending.current?.abort(), []);
+  async function verify() {
+    if (!token.trim() || demo || pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    checking(true);
+    mark(false);
+    notify('Checking API access…');
+    try {
+      const result = await checkAccess(token, controller.signal);
+      if (controller.signal.aborted) return;
+      save(token.trim());
+      mark(true);
+      notify('Connected. Environments reported by the API: ' + result.totalEnvironments);
+    } catch (error) {
+      if (!controller.signal.aborted) notify(describeError(error));
+    } finally {
+      pending.current = undefined;
+      if (!controller.signal.aborted) checking(false);
+    }
+  }
   function save(value: string) {
     if (demo) return;
     if (value) localStorage.setItem('k8s_token', value);
@@ -26,17 +53,19 @@ export function Settings() {
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              save(token.trim());
+              void verify();
             }}
           >
             <p>
-              Use a Kubernetes ServiceAccount token. This browser stores it locally until you clear
-              it or the session is rejected. Use a trusted device.
+              Access is checked with a read-only metrics request before saving. Use a Kubernetes
+              ServiceAccount token. This browser stores it locally until you clear it or the session
+              is rejected. Use a trusted device.
             </p>
             <label>
               ServiceAccount token
               <input
                 className="cat-control"
+                disabled={busy}
                 type="password"
                 autoComplete="off"
                 value={token}
@@ -44,14 +73,28 @@ export function Settings() {
               />
             </label>
             <footer>
-              <button type="button" className="btn btn-secondary" onClick={() => save('')}>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                disabled={busy}
+                onClick={() => {
+                  mark(false);
+                  save('');
+                }}
+              >
                 Clear token
               </button>
-              <button disabled={!token.trim()} className="btn btn-primary">
-                Save token
+              <button aria-busy={busy} disabled={busy || !token.trim()} className="btn btn-primary">
+                Test and save
               </button>
             </footer>
-            <p role="status">{msg}</p>
+            <p role="status">
+              {msg ||
+                (new URLSearchParams(location.search).has('expired')
+                  ? 'Session rejected. Enter a valid token.'
+                  : '')}
+            </p>
+            {connected && <Link to="/environments">Open environments</Link>}
           </form>
         )}
       </article>

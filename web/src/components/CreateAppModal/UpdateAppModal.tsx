@@ -1,3 +1,4 @@
+import { describeError } from '../../api/client';
 import { notify } from '../Feedback';
 import { useState } from 'react';
 import { Dialog } from '../Dialog';
@@ -76,7 +77,7 @@ export function UpdateAppModal({
           </label>
         )}
         {(update.isError || del.isError) && (
-          <p role="alert">Request failed. Check your access and try again.</p>
+          <p role="alert">{describeError(remove ? del.error : update.error)}</p>
         )}
         {invalid && <p role="alert">Choose a future expiration.</p>}
         <footer>

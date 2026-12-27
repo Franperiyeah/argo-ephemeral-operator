@@ -1,3 +1,4 @@
+import { describeError } from '../../api/client';
 import { Feedback, Loading } from '../../components/Feedback';
 import { useState } from 'react';
 import { useEphemeralApps, useMetrics } from '../../hooks/useEphemeralApps';
@@ -37,14 +38,10 @@ export function Dashboard() {
       {apps.isError && (
         <p role="alert">
           {apps.data ? 'Refresh failed. Showing previous results.' : 'Cannot load environments.'}{' '}
-          Check your connection and ServiceAccount in Settings.
+          {describeError(apps.error)}
         </p>
       )}
-      {apps.isLoading ? (
-        <Loading />
-      ) : (
-        apps.data && <EphemeralAppTable environments={apps.data} />
-      )}
+      {apps.isLoading ? <Loading /> : apps.data && <EphemeralAppTable environments={apps.data} />}
       {create && <CreateAppModal onClose={() => setCreate(false)} />}
     </>
   );

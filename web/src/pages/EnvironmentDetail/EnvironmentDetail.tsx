@@ -1,3 +1,4 @@
+import { describeError } from '../../api/client';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useEphemeralApp } from '../../hooks/useEphemeralApps';
 import { StatusBadge } from '../../components/StatusBadge/StatusBadge';
@@ -12,6 +13,7 @@ export function EnvironmentDetail() {
     data: a,
     isLoading,
     isError,
+    error,
     refetch,
   } = useEphemeralApp(name!, params.get('namespace') || 'default');
   const auto = a?.spec.syncPolicy?.automated;
@@ -25,7 +27,7 @@ export function EnvironmentDetail() {
       {isLoading && <Loading />}
       {isError && (
         <div role="alert">
-          {a ? 'Refresh failed. Showing previous results.' : 'Environment unavailable.'}{' '}
+          {a ? 'Refresh failed. Showing previous results.' : describeError(error)}{' '}
           <button className="btn btn-secondary" onClick={() => refetch()}>
             Retry
           </button>
