@@ -27,6 +27,7 @@ export const useCreateEnvironment = () => {
     mutationFn: (request: CreateEnvironmentRequest) => ephemeralAppsApi.create(request),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ['metrics'] });
     },
   });
 };
@@ -39,6 +40,7 @@ export const useDeleteEnvironment = () => {
       ephemeralAppsApi.delete(name, namespace),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ['metrics'] });
     },
   });
 };
@@ -61,10 +63,11 @@ export const useExtendExpiration = () => {
         {
           spec: { expirationDate } as EphemeralApplication['spec'],
         },
-        namespace
+        namespace,
       ),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ['metrics'] });
     },
   });
 };
@@ -76,4 +79,3 @@ export const useMetrics = () => {
     refetchInterval: 60000, // Refetch every minute
   });
 };
-

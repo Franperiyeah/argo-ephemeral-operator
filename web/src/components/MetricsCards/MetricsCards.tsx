@@ -1,50 +1,26 @@
-import React from 'react';
-import { Gallery, Card, CardBody, CardTitle } from '@patternfly/react-core';
 import type { MetricsResponse } from '../../api/types';
-
-interface MetricsCardsProps {
-  metrics: MetricsResponse;
-}
-
-export const MetricsCards: React.FC<MetricsCardsProps> = ({ metrics }) => {
+export function MetricsCards({ metrics: m }: { metrics?: MetricsResponse }) {
   return (
-    <Gallery hasGutter minWidths={{ default: '200px' }}>
-      <Card>
-        <CardTitle>Total Environments</CardTitle>
-        <CardBody>
-          <div style={{ fontSize: '2rem', fontWeight: 'bold' }}>
-            {metrics.totalEnvironments}
+    <section className="cat-stats" aria-label="Environment metrics">
+      {['Total', 'Active', 'Creating', 'Failed'].map((name, i) => {
+        const n =
+          m &&
+          [m.totalEnvironments, m.activeEnvironments, m.creatingEnvironments, m.failedEnvironments][
+            i
+          ];
+        return (
+          <div key={name} className={'cat-stat ' + name}>
+            <span className="cat-status">{name}</span>
+            <b className="cat-stat-value">{n ?? '—'}</b>
+            <progress
+              aria-label={name + ' of total'}
+              className="cat-progress"
+              max={m?.totalEnvironments || 1}
+              value={n ?? 0}
+            />
           </div>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardTitle>Active</CardTitle>
-        <CardBody>
-          <div style={{ fontSize: '2rem', fontWeight: 'bold', color: '#3E8635' }}>
-            {metrics.activeEnvironments}
-          </div>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardTitle>Creating</CardTitle>
-        <CardBody>
-          <div style={{ fontSize: '2rem', fontWeight: 'bold', color: '#2B9AF3' }}>
-            {metrics.creatingEnvironments}
-          </div>
-        </CardBody>
-      </Card>
-
-      <Card>
-        <CardTitle>Failed</CardTitle>
-        <CardBody>
-          <div style={{ fontSize: '2rem', fontWeight: 'bold', color: '#C9190B' }}>
-            {metrics.failedEnvironments}
-          </div>
-        </CardBody>
-      </Card>
-    </Gallery>
+        );
+      })}
+    </section>
   );
-};
-
+}
