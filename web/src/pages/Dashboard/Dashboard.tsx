@@ -1,3 +1,4 @@
+import { Feedback, Loading } from '../../components/Feedback';
 import { useState } from 'react';
 import { useEphemeralApps, useMetrics } from '../../hooks/useEphemeralApps';
 import { MetricsCards } from '../../components/MetricsCards/MetricsCards';
@@ -9,6 +10,7 @@ export function Dashboard() {
   const [create, setCreate] = useState(false);
   return (
     <>
+      <Feedback />
       <div className="cat-page-header">
         <div>
           <h1>Environments</h1>
@@ -34,11 +36,12 @@ export function Dashboard() {
       {metrics.isError && <p role="alert">Metrics unavailable.</p>}
       {apps.isError && (
         <p role="alert">
-          Cannot load environments. Check your connection and ServiceAccount in Settings.
+          {apps.data ? 'Refresh failed. Showing previous results.' : 'Cannot load environments.'}{' '}
+          Check your connection and ServiceAccount in Settings.
         </p>
       )}
       {apps.isLoading ? (
-        <p role="status">Loading environments…</p>
+        <Loading />
       ) : (
         apps.data && <EphemeralAppTable environments={apps.data} />
       )}

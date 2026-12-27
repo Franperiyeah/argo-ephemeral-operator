@@ -1,3 +1,4 @@
+import { notify } from '../Feedback';
 import { useState } from 'react';
 import { Dialog } from '../Dialog';
 import { useCreateEnvironment } from '../../hooks/useEphemeralApps';
@@ -52,7 +53,11 @@ export function CreateAppModal({ onClose }: { onClose: () => void }) {
         const values = pairs(read(key + 'values'));
         const hasValues = values && Object.keys(values).length > 0;
         if ((!ns && !hasValues) || (i && ns && hasValues)) throw Error();
-        return { name, sourceNamespace: ns, [i ? 'data' : 'values']: hasValues ? values : undefined };
+        return {
+          name,
+          sourceNamespace: ns,
+          [i ? 'data' : 'values']: hasValues ? values : undefined,
+        };
       });
     }
     let secrets, configMaps;
@@ -87,7 +92,12 @@ export function CreateAppModal({ onClose }: { onClose: () => void }) {
             : undefined,
         },
       },
-      { onSuccess: onClose },
+      {
+        onSuccess: () => {
+          notify('Creation requested for ' + (read('ns') || 'default') + '/' + name);
+          onClose();
+        },
+      },
     );
   }
   return (

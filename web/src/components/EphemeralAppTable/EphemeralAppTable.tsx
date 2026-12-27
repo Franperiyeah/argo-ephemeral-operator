@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { Countdown } from '../Feedback';
+import { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDistanceToNowStrict } from 'date-fns';
 import type { EphemeralApplication as App } from '../../api/types';
@@ -11,7 +12,40 @@ export const time = (v?: string) =>
 export function EphemeralAppTable({ environments }: { environments: App[] }) {
   const [search, q] = useState(''),
     [phase, setPhase] = useState(''),
+    [namespace, setNamespace] = useState(''),
+    [page, go] = useState(1),
+    [size, resize] = useState(10),
     [order, sort] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
+  const resource = (a: App) => a.metadata.namespace || 'default';
+  const spaces = Array.from(new Set(environments.map(resource))).sort();
+  if (namespace && !spaces.includes(namespace)) spaces.push(namespace);
+  const reset = () => {
+    setNamespace('');
+    q('');
+    setPhase('');
+    go(1);
+    input.current?.focus();
+  };
+  useEffect(() => {
+    function key(e: KeyboardEvent) {
+      if (
+        e.key !== '/' ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.repeat ||
+        document.querySelector('dialog[open]') ||
+        (e.target as HTMLElement)?.closest('input,textarea,select,[contenteditable]')
+      )
+        return;
+      e.preventDefault();
+      input.current?.focus();
+    }
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, []);
+
   const [action, edit] = useState<{ app: App; remove: boolean }>();
   const [, tick] = useState(0);
   useEffect(() => {
@@ -20,38 +54,87 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
   }, []);
   const results = environments.filter(
     ({ metadata: m, spec: s, status: t }) =>
-      (!phase || phase === t?.phase) &&
+      (!namespace || (m.namespace || 'default') === namespace) &&
+      (!phase || phase === (t?.phase || 'Pending')) &&
       [m.name, m.namespace, s.repoURL, s.targetRevision, t?.namespace]
         .join(' ')
         .toLowerCase()
         .includes(search.trim().toLowerCase()),
   );
-  if (order)
-    results.sort(
-      (a, b) => order * (Date.parse(a.spec.expirationDate) - Date.parse(b.spec.expirationDate)),
-    );
+
+  const fields = [
+    (a: App) => a.metadata.name,
+    (a: App) => a.status?.phase || 'Pending',
+    (a: App) => a.status?.namespace || '',
+    (a: App) => a.spec.repoURL,
+    (a: App) => Date.parse(a.spec.expirationDate) || 0,
+  ];
+  if (order) {
+    const get = fields[Math.abs(order) - 1];
+    results.sort((a, b) => {
+      const x = get(a),
+        y = get(b);
+      return Math.sign(order) * (x < y ? -1 : x > y ? 1 : 0);
+    });
+  }
+  const pages = Math.max(1, Math.ceil(results.length / size)),
+    current = Math.min(page, pages);
   return (
     <section className="cat-panel records">
       <div className="cat-toolbar">
         <input
           className="cat-control"
           type="search"
+          ref={input}
+          aria-keyshortcuts="/"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') {
+              q('');
+              go(1);
+            }
+          }}
           aria-label="Search environments"
           placeholder="Search name, namespace or repository…"
           value={search}
-          onChange={(e) => q(e.target.value)}
+          onChange={(e) => {
+            q(e.target.value);
+            go(1);
+          }}
         />
         <select
           className="cat-control"
           aria-label="Status"
           value={phase}
-          onChange={(e) => setPhase(e.target.value)}
+          onChange={(e) => {
+            setPhase(e.target.value);
+            go(1);
+          }}
         >
           <option value="">All statuses</option>
           {['Pending', 'Creating', 'Active', 'Expiring', 'Failed'].map((p) => (
             <option key={p}>{p}</option>
           ))}
         </select>
+
+        <select
+          className="cat-control"
+          aria-label="Resource namespace"
+          value={namespace}
+          onChange={(e) => {
+            setNamespace(e.target.value);
+            go(1);
+          }}
+        >
+          <option value="">All resource namespaces</option>
+          {spaces.map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
+        {(search || phase || namespace) && (
+          <button className="btn btn-secondary" onClick={reset}>
+            Clear filters
+          </button>
+        )}
         <small role="status">
           {results.length} of {environments.length} environments
         </small>
@@ -67,20 +150,41 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
           <table className="cat-table cat-table-hover">
             <thead>
               <tr>
-                <th>Environment</th>
-                <th>Status</th>
-                <th>Namespace</th>
-                <th>Repository / Revision</th>
-                <th aria-sort={order === 1 ? 'ascending' : order === -1 ? 'descending' : 'none'}>
-                  <button onClick={() => sort(order === 1 ? -1 : 1)}>
-                    Expires {order === 1 ? '↑' : order === -1 ? '↓' : '↕'}
-                  </button>
-                </th>
+                {[
+                  'Environment',
+                  'Status',
+                  'Deployment namespace',
+                  'Repository / Revision',
+                  'Expires in',
+                ].map((label, i) => {
+                  const k = i + 1;
+                  return (
+                    <th
+                      key={label}
+                      scope="col"
+                      aria-sort={
+                        order === k ? 'ascending' : order === -k ? 'descending' : undefined
+                      }
+                    >
+                      <button
+                        onClick={() => {
+                          sort(order === k ? -k : k);
+                          go(1);
+                        }}
+                      >
+                        {label}{' '}
+                        <span aria-hidden="true">
+                          {order === k ? '↑' : order === -k ? '↓' : '↕'}
+                        </span>
+                      </button>
+                    </th>
+                  );
+                })}
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {results.map((app) => {
+              {results.slice((current - 1) * size, current * size).map((app) => {
                 const {
                   metadata: { name, namespace = 'default', creationTimestamp },
                   status: t,
@@ -119,7 +223,7 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
                       title={s.expirationDate}
                       className={t?.phase === 'Expiring' ? 'urgent' : ''}
                     >
-                      {time(s.expirationDate)}
+                      <Countdown date={s.expirationDate} />
                     </td>
                     <td>
                       <div className="actions">
@@ -165,6 +269,43 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {results.length > 0 && (
+        <div className="cat-toolbar pager">
+          <label>
+            Rows{' '}
+            <select
+              className="cat-control"
+              value={size}
+              onChange={(e) => {
+                resize(Number(e.target.value));
+                go(1);
+              }}
+            >
+              {[5, 10, 25, 50].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          <button
+            className="btn btn-secondary"
+            disabled={current === 1}
+            onClick={() => go(current - 1)}
+          >
+            Previous
+          </button>
+          <span role="status">
+            {current} / {pages}
+          </span>
+          <button
+            className="btn btn-secondary"
+            disabled={current === pages}
+            onClick={() => go(current + 1)}
+          >
+            Next
+          </button>
         </div>
       )}
       {action && <UpdateAppModal {...action} onClose={() => edit(undefined)} />}

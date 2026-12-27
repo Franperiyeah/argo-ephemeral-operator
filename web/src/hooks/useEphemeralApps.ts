@@ -17,6 +17,7 @@ export const useEphemeralApp = (name: string, namespace = 'default') => {
     queryKey: [QUERY_KEY, name, namespace],
     queryFn: () => ephemeralAppsApi.get(name, namespace),
     enabled: !!name,
+    refetchInterval: 30000,
   });
 };
 

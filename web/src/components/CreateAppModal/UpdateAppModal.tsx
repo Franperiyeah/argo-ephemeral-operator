@@ -1,3 +1,4 @@
+import { notify } from '../Feedback';
 import { useState } from 'react';
 import { Dialog } from '../Dialog';
 import { useExtendExpiration, useDeleteEnvironment } from '../../hooks/useEphemeralApps';
@@ -13,6 +14,8 @@ export function UpdateAppModal({
 }) {
   const update = useExtendExpiration(),
     del = useDeleteEnvironment(),
+    [confirm, type] = useState(''),
+    [invalid, warn] = useState(false),
     [date, setDate] = useState('');
   const { name, namespace = 'default' } = app.metadata;
   const action = remove ? 'Delete environment' : 'Update expiration';
@@ -21,7 +24,22 @@ export function UpdateAppModal({
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          const opts = { onSuccess: onClose };
+          if (del.isPending || update.isPending || (remove && confirm !== name)) return;
+          if (!remove && !(Date.parse(date) > Date.now())) {
+            warn(true);
+            return;
+          }
+          const opts = {
+            onSuccess: () => {
+              notify(
+                (remove ? 'Deletion requested for ' : 'Expiration updated for ') +
+                  namespace +
+                  '/' +
+                  name,
+              );
+              onClose();
+            },
+          };
           if (remove) del.mutate({ name, namespace }, opts);
           else
             update.mutate({ name, namespace, expirationDate: new Date(date).toISOString() }, opts);
@@ -31,9 +49,20 @@ export function UpdateAppModal({
           {namespace} / {name}
         </strong>
         {remove ? (
-          <p>
-            This removes the environment and its deployed resources. This action cannot be undone.
-          </p>
+          <>
+            <p>
+              This removes the environment and its deployed resources. This action cannot be undone.
+            </p>
+            <label>
+              Type {name} to confirm
+              <input
+                className="cat-control"
+                autoComplete="off"
+                value={confirm}
+                onChange={(e) => type(e.target.value)}
+              />
+            </label>
+          </>
         ) : (
           <label>
             New expiration · local time
@@ -49,12 +78,14 @@ export function UpdateAppModal({
         {(update.isError || del.isError) && (
           <p role="alert">Request failed. Check your access and try again.</p>
         )}
+        {invalid && <p role="alert">Choose a future expiration.</p>}
         <footer>
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancel
           </button>
           <button
-            disabled={update.isPending || del.isPending}
+            aria-busy={update.isPending || del.isPending}
+            disabled={update.isPending || del.isPending || (remove && confirm !== name)}
             className={'btn ' + (remove ? 'danger' : 'btn-primary')}
           >
             {action}

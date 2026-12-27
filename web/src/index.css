@@ -371,3 +371,37 @@ footer {
     border: 1px solid currentcolor;
   }
 }
+
+.inspect {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+}
+.inspect > article,
+.cat-page-header h1,
+.records select {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pager {
+  justify-content: flex-end;
+  border-top: 1px solid var(--cat-color-border);
+  font-size: 0.85rem;
+}
+.pager label {
+  margin-right: auto;
+}
+@media (max-width: 550px) {
+  .records .cat-toolbar:not(.pager) .cat-control {
+    width: 100%;
+  }
+  .pager label {
+    width: 100%;
+  }
+}
