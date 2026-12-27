@@ -331,7 +331,8 @@ fieldset {
 label .cat-control {
   margin: 6px 0;
 }
-footer {
+form footer,
+.cat-dialog-footer {
   display: flex;
   gap: 10px;
   justify-content: flex-end;
@@ -417,4 +418,38 @@ time {
   .pager label {
     width: 100%;
   }
+}
+
+#root {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+#root > main.shell {
+  flex: 1;
+  margin-block: 0;
+}
+.app-credit {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid var(--cat-color-border);
+  padding-block: 10px;
+  margin-block: 0;
+}
+.app-credit a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--quiet);
+  font-size: 0.84rem;
+  text-decoration: none;
+}
+.app-credit strong {
+  color: var(--cat-color-text);
+}
+.app-credit a:is(:hover, :focus-visible) strong {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

@@ -1,5 +1,6 @@
 import { useState, ReactNode } from 'react';
 import { NavLink } from 'react-router-dom';
+import catIcon from '../../catcss-icon.svg';
 import { demo } from '../../api/demo';
 export function AppLayout({ children }: { children: ReactNode }) {
   const [dark, setDark] = useState(document.documentElement.dataset.catTheme === 'dark');
@@ -37,6 +38,14 @@ export function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main className="shell">{children}</main>
+      <footer className="shell app-credit">
+        <a href="https://catcss.org/" target="_blank" rel="noopener noreferrer">
+          <img src={catIcon} width="20" height="18" alt="" />
+          <span>
+            Built with <strong>CatCSS</strong>
+          </span>
+        </a>
+      </footer>
     </>
   );
 }

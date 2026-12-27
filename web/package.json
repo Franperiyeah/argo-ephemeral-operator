@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
+    "css": "catcss build src index.html --components button,controls,dashboard,feedback,form,modal,spinner,table,tabs,workspace --out src/catcss.generated.css",
+    "dev": "npm run css && vite",
+    "build": "npm run css && tsc && vite build",
+    "build:demo": "npm run css && tsc && vite build --mode demo --base ./ --outDir dist-demo",
     "preview": "vite preview",
     "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "test:api": "node --test tests/api.test.mjs",
-    "demo": "vite --mode demo"
+    "demo": "npm run css && vite --mode demo"
   },
   "dependencies": {
     "react": "^18.2.0",
