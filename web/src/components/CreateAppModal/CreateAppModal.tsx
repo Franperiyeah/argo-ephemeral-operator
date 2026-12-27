@@ -32,6 +32,16 @@ export function CreateAppModal({ onClose }: { onClose: () => void }) {
     [error, report] = useState('');
   const [groups, change] = useState<number[][]>([[], []]);
   const sections = ['Basic', 'Secrets', 'ConfigMaps', 'Sync policy'];
+
+  function panel(i: number) {
+    return {
+      role: 'tabpanel',
+      className: 'cat-tab-content',
+      id: 'panel-' + i,
+      'aria-labelledby': 'tab-' + i,
+      hidden: page !== i,
+    };
+  }
   function submit(form: HTMLFormElement) {
     const data = new FormData(form);
     const read = (key: string) => String(data.get(key) || '').trim();
@@ -101,137 +111,165 @@ export function CreateAppModal({ onClose }: { onClose: () => void }) {
     );
   }
   return (
-    <Dialog title="Create environment" close={onClose}>
-      <div className="cat-toolbar">
-        {sections.map((s, i) => (
-          <button
-            type="button"
-            key={s}
-            aria-pressed={i === page}
-            className={'btn ' + (i === page ? 'btn-primary' : 'btn-secondary')}
-            onClick={() => show(i)}
-          >
-            {s}
-          </button>
-        ))}
+    <Dialog drawer title="Create environment" close={onClose}>
+      <div className="cat-dialog-body">
+        <div className="cat-tabs" role="tablist" aria-label="Environment configuration">
+          {sections.map((s, i) => (
+            <button
+              type="button"
+              key={s}
+              role="tab"
+              id={'tab-' + i}
+              aria-selected={page === i}
+              aria-controls={'panel-' + i}
+              tabIndex={i === page ? 0 : -1}
+              className="cat-tab"
+              onKeyDown={(e) => {
+                const count = sections.length;
+                const next = (
+                  {
+                    ArrowRight: (i + 1) % count,
+                    ArrowLeft: (i + count - 1) % count,
+                    Home: 0,
+                    End: count - 1,
+                  } as Record<string, number>
+                )[e.key];
+                if (next === undefined) return;
+                e.preventDefault();
+                show(next);
+                document.getElementById('tab-' + next)?.focus();
+              }}
+              onClick={() => show(i)}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+        <form
+          id="create-app"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!create.isPending) submit(e.currentTarget);
+          }}
+        >
+          <div {...panel(0)}>
+            {[
+              ['name', 'Name'],
+              ['ns', 'Namespace', 'default'],
+              ['repo', 'Repository URL'],
+              ['path', 'Path'],
+              ['revision', 'Target revision', 'HEAD'],
+              ['date', 'Expiration · local time'],
+              ['generated', 'Generated namespace (optional)'],
+            ].map(([key, title, value]) => (
+              <label key={key}>
+                {title}
+                <input
+                  required={['name', 'repo', 'path', 'date'].includes(key)}
+                  type={key === 'date' ? 'datetime-local' : 'text'}
+                  className="cat-control"
+                  defaultValue={value}
+                  name={key}
+                />
+              </label>
+            ))}
+          </div>
+          {groups.map((group, i) => {
+            function set(ids: number[]) {
+              change(groups.map((g, j) => (j === i ? ids : g)));
+            }
+            return (
+              <div key={i} {...panel(i + 1)}>
+                <p>
+                  {demo ? 'Use fictional values only. ' : ''}Enter a source namespace or inline JSON
+                  with string values or one key: value per line.
+                </p>
+                {group.map((id) => {
+                  const key = i + '-' + id;
+                  return (
+                    <fieldset key={key}>
+                      <legend>
+                        {i ? 'ConfigMap' : 'Secret'} {id + 1}
+                      </legend>
+                      <label>
+                        Name
+                        <input required className="cat-control" name={key + 'name'} />
+                      </label>
+                      <label>
+                        Source namespace
+                        <input className="cat-control" name={key + 'ns'} />
+                      </label>
+                      <label>
+                        Inline {i ? 'data' : 'values'}
+                        <textarea
+                          autoComplete="off"
+                          className="cat-control cat-text-mono"
+                          name={key + 'values'}
+                        />
+                      </label>
+                      <button
+                        className="btn btn-secondary"
+                        type="button"
+                        onClick={() => set(group.filter((n) => n !== id))}
+                      >
+                        Remove
+                      </button>
+                    </fieldset>
+                  );
+                })}
+                <button
+                  className="btn btn-secondary"
+                  type="button"
+                  onClick={() => set([...group, Math.max(-1, ...group) + 1])}
+                >
+                  ＋ Add {i ? 'ConfigMap' : 'secret'}
+                </button>
+              </div>
+            );
+          })}
+          <div {...panel(3)}>
+            {[
+              ['auto', 'Automated sync'],
+              ['prune', 'Prune resources removed from Git'],
+              ['heal', 'Self heal manual changes'],
+            ].map(([key, title]) => (
+              <label key={key}>
+                <input
+                  name={key}
+                  type="checkbox"
+                  className="cat-choice"
+                  disabled={key !== 'auto' && !auto}
+                  defaultChecked
+                  onChange={(e) => {
+                    if (key === 'auto') toggle(e.target.checked);
+                  }}
+                />{' '}
+                {title}
+              </label>
+            ))}
+          </div>
+          {(error || create.isError) && (
+            <p role="alert" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+              {error || 'Could not create the environment. Check the configuration and access.'}
+            </p>
+          )}
+        </form>
       </div>
-      <form
-        noValidate
-        onSubmit={(e) => {
-          e.preventDefault();
-          submit(e.currentTarget);
-        }}
-      >
-        <div hidden={page !== 0}>
-          {[
-            ['name', 'Name'],
-            ['ns', 'Namespace', 'default'],
-            ['repo', 'Repository URL'],
-            ['path', 'Path'],
-            ['revision', 'Target revision', 'HEAD'],
-            ['date', 'Expiration · local time'],
-            ['generated', 'Generated namespace (optional)'],
-          ].map(([key, title, value]) => (
-            <label key={key}>
-              {title}
-              <input
-                required={['name', 'repo', 'path', 'date'].includes(key)}
-                type={key === 'date' ? 'datetime-local' : 'text'}
-                className="cat-control"
-                defaultValue={value}
-                name={key}
-              />
-            </label>
-          ))}
-        </div>
-        {groups.map((group, i) => {
-          function set(ids: number[]) {
-            change(groups.map((g, j) => (j === i ? ids : g)));
-          }
-          return (
-            <div key={i} hidden={page !== i + 1}>
-              <p>
-                {demo ? 'Use fictional values only. ' : ''}Enter a source namespace or inline JSON
-                with string values or one key: value per line.
-              </p>
-              {group.map((id) => {
-                const key = i + '-' + id;
-                return (
-                  <fieldset key={key}>
-                    <legend>
-                      {i ? 'ConfigMap' : 'Secret'} {id + 1}
-                    </legend>
-                    <label>
-                      Name
-                      <input required className="cat-control" name={key + 'name'} />
-                    </label>
-                    <label>
-                      Source namespace
-                      <input className="cat-control" name={key + 'ns'} />
-                    </label>
-                    <label>
-                      Inline {i ? 'data' : 'values'}
-                      <textarea
-                        autoComplete="off"
-                        className="cat-control cat-text-mono"
-                        name={key + 'values'}
-                      />
-                    </label>
-                    <button
-                      className="btn btn-secondary"
-                      type="button"
-                      onClick={() => set(group.filter((n) => n !== id))}
-                    >
-                      Remove
-                    </button>
-                  </fieldset>
-                );
-              })}
-              <button
-                className="btn btn-secondary"
-                type="button"
-                onClick={() => set([...group, Math.max(-1, ...group) + 1])}
-              >
-                ＋ Add {i ? 'ConfigMap' : 'secret'}
-              </button>
-            </div>
-          );
-        })}
-        <div hidden={page !== 3}>
-          {[
-            ['auto', 'Automated sync'],
-            ['prune', 'Prune resources removed from Git'],
-            ['heal', 'Self heal manual changes'],
-          ].map(([key, title]) => (
-            <label key={key}>
-              <input
-                name={key}
-                type="checkbox"
-                className="cat-choice"
-                disabled={key !== 'auto' && !auto}
-                defaultChecked
-                onChange={(e) => {
-                  if (key === 'auto') toggle(e.target.checked);
-                }}
-              />{' '}
-              {title}
-            </label>
-          ))}
-        </div>
-        {(error || create.isError) && (
-          <p role="alert">
-            {error || 'Could not create the environment. Check the configuration and access.'}
-          </p>
-        )}
-        <footer>
-          <button type="button" className="btn btn-secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn btn-primary" disabled={create.isPending}>
-            Create
-          </button>
-        </footer>
-      </form>
+      <footer className="cat-dialog-footer">
+        <button type="button" className="btn btn-secondary" onClick={onClose}>
+          Cancel
+        </button>
+        <button
+          form="create-app"
+          type="submit"
+          className="btn btn-primary"
+          aria-busy={create.isPending}
+          disabled={create.isPending}
+        >
+          Create
+        </button>
+      </footer>
     </Dialog>
   );
 }

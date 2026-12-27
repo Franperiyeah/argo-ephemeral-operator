@@ -1,4 +1,4 @@
-/* Argo theme and console layout for CatCSS 2.1 */
+/* Argo theme and console layout for CatCSS 2.2 */
 :root {
   --cat-color-primary: #ff935f;
   --cat-color-primary-hover: #ffab83;
@@ -300,11 +300,24 @@ dialog.cat-dialog {
 dialog .cat-page-header {
   margin-bottom: 14px;
 }
-form {
-  max-width: none;
-  padding: 0;
-  border: none;
-  margin-top: 18px;
+dialog.cat-drawer {
+  --cat-drawer-size: 37rem;
+}
+.cat-drawer .cat-dialog-header {
+  margin: 0;
+  border-bottom: 1px solid var(--cat-color-border);
+}
+.cat-drawer .cat-dialog-footer {
+  margin: 0;
+  border-top: 1px solid var(--cat-color-border);
+}
+.cat-drawer .cat-tab {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+.cat-drawer .cat-tab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
 }
 label,
 fieldset {
