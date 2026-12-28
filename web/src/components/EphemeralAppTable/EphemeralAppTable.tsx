@@ -1,3 +1,5 @@
+import { MetricsCards } from '../MetricsCards/MetricsCards';
+import { useQueryClient } from '@tanstack/react-query';
 import { Icon } from '../Icon';
 import { Attention, Schedule, Inspect, identity, expires } from '../Operations';
 import { Countdown } from '../Feedback';
@@ -12,14 +14,37 @@ export const time = (v?: string) =>
     ? formatDistanceToNowStrict(new Date(v), { addSuffix: true })
     : '—';
 export function EphemeralAppTable({ environments }: { environments: App[] }) {
-  const [search, q] = useState(''),
-    [phase, setPhase] = useState(''),
-    [namespace, setNamespace] = useState(''),
-    [page, go] = useState(1),
-    [size, resize] = useState(10),
-    [order, sort] = useState(0);
-  const [timeline, view] = useState(false),
+  const client = useQueryClient();
+  const [saved] = useState(() =>
+    client.getQueryData<{
+      search: string;
+      phase: string;
+      namespace: string;
+      page: number;
+      size: number;
+      order: number;
+      timeline: boolean;
+    }>(['console-view']),
+  );
+  const [search, q] = useState(saved?.search ?? ''),
+    [phase, setPhase] = useState(saved?.phase ?? ''),
+    [namespace, setNamespace] = useState(saved?.namespace ?? ''),
+    [page, go] = useState(saved?.page ?? 1),
+    [size, resize] = useState(saved?.size ?? 10),
+    [order, sort] = useState(saved?.order ?? 0);
+  const [timeline, view] = useState(saved?.timeline ?? false),
     [selected, select] = useState('');
+  useEffect(() => {
+    client.setQueryData(['console-view'], {
+      search,
+      phase,
+      namespace,
+      page,
+      size,
+      order,
+      timeline,
+    });
+  }, [client, search, phase, namespace, page, size, order, timeline]);
   const inspect = (app: App) => select(identity(app));
   const currentApp = environments.find((a) => identity(a) === selected);
   const input = useRef<HTMLInputElement>(null);
@@ -89,6 +114,16 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
     current = Math.min(page, pages);
   return (
     <>
+      <MetricsCards
+        rows={environments}
+        phase={search || namespace ? 'filtered' : phase}
+        choose={(key) => {
+          q('');
+          setNamespace('');
+          setPhase(key);
+          go(1);
+        }}
+      />
       <Attention rows={chronological} inspect={inspect} now={now} />
       <section className="cat-panel records">
         <div className="viewbar">
@@ -111,25 +146,29 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
           </small>
         </div>
         <div className="cat-toolbar">
-          <input
-            className="cat-control"
-            type="search"
-            ref={input}
-            aria-keyshortcuts="/"
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') {
-                q('');
+          <div className="find">
+            <Icon name="search" />
+            <input
+              className="cat-control"
+              type="search"
+              ref={input}
+              aria-keyshortcuts="/"
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') {
+                  q('');
+                  go(1);
+                }
+              }}
+              aria-label="Search environments"
+              placeholder="Search environments…"
+              value={search}
+              onChange={(e) => {
+                q(e.target.value);
                 go(1);
-              }
-            }}
-            aria-label="Search environments"
-            placeholder="Search environments…  /"
-            value={search}
-            onChange={(e) => {
-              q(e.target.value);
-              go(1);
-            }}
-          />
+              }}
+            />
+            {!search && <kbd aria-hidden="true">/</kbd>}
+          </div>
           <select
             className="cat-control"
             aria-label="Status"
@@ -186,11 +225,20 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
           )}
         </div>
         {!results.length ? (
-          <p className="cat-empty">
-            {environments.length
-              ? 'No matches. Change your filters.'
-              : 'Create your first environment to get started.'}
-          </p>
+          <div className="cat-empty zero">
+            <Icon name={environments.length ? 'search' : 'box'} size={26} />
+            <strong>{environments.length ? 'No environments match' : 'No environments yet'}</strong>
+            <p>
+              {environments.length
+                ? 'Try a different name, repository or namespace.'
+                : 'Create an environment to see its deployment and expiration here.'}
+            </p>
+            {environments.length > 0 && (
+              <button className="btn btn-secondary" onClick={reset}>
+                Reset search and filters
+              </button>
+            )}
+          </div>
         ) : timeline ? (
           <Schedule
             rows={chronological.slice((current - 1) * size, current * size)}
@@ -230,9 +278,20 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
                           }}
                         >
                           {label}{' '}
-                          <span aria-hidden="true">
-                            {order === k ? '↑' : order === -k ? '↓' : '↕'}
-                          </span>
+                          <svg
+                            className="sort-cue"
+                            width="12"
+                            height="14"
+                            viewBox="0 0 12 14"
+                            stroke="currentColor"
+                            strokeWidth="1.5"
+                            strokeLinecap="round"
+                            fill="none"
+                            aria-hidden="true"
+                          >
+                            {order !== -k && <path d="M3 5l3-3 3 3" />}
+                            {order !== k && <path d="M3 9l3 3 3-3" />}
+                          </svg>
                         </button>
                       </th>
                     );
@@ -340,38 +399,46 @@ export function EphemeralAppTable({ environments }: { environments: App[] }) {
 
         {results.length > 0 && (
           <div className="cat-toolbar pager">
-            <label>
-              Rows{' '}
-              <select
-                className="cat-control"
-                value={size}
-                onChange={(e) => {
-                  resize(Number(e.target.value));
-                  go(1);
-                }}
-              >
-                {[5, 10, 25, 50].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-            <button
-              className="btn btn-secondary"
-              disabled={current === 1}
-              onClick={() => go(current - 1)}
-            >
-              Previous
-            </button>
-            <span role="status">
-              {current} / {pages}
-            </span>
-            <button
-              className="btn btn-secondary"
-              disabled={current === pages}
-              onClick={() => go(current + 1)}
-            >
-              Next
-            </button>
+            <small>
+              {(current - 1) * size + 1}–{Math.min(current * size, results.length)} of{' '}
+              {results.length} environments
+            </small>
+            {(pages > 1 || size !== 10) && (
+              <>
+                <label>
+                  Rows{' '}
+                  <select
+                    className="cat-control"
+                    value={size}
+                    onChange={(e) => {
+                      resize(Number(e.target.value));
+                      go(1);
+                    }}
+                  >
+                    {[5, 10, 25, 50].map((n) => (
+                      <option key={n}>{n}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  className="btn btn-secondary"
+                  disabled={current === 1}
+                  onClick={() => go(current - 1)}
+                >
+                  Previous
+                </button>
+                <span role="status">
+                  {current} / {pages}
+                </span>
+                <button
+                  className="btn btn-secondary"
+                  disabled={current === pages}
+                  onClick={() => go(current + 1)}
+                >
+                  Next
+                </button>
+              </>
+            )}
           </div>
         )}
         {action && <UpdateAppModal {...action} onClose={() => edit(undefined)} />}

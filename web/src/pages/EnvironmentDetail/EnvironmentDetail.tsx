@@ -98,7 +98,18 @@ export function EnvironmentDetail() {
               },
             }).map(([heading, values]) => (
               <article className="cat-panel" key={heading}>
-                <h2>{heading}</h2>
+                <h2>
+                  <Icon
+                    name={
+                      heading === 'Lifecycle'
+                        ? 'clock'
+                        : heading === 'Configuration'
+                          ? 'settings'
+                          : 'branch'
+                    }
+                  />{' '}
+                  {heading}
+                </h2>
                 <dl>
                   {Object.entries(values).map(([k, v]) => (
                     <div key={k}>
@@ -110,7 +121,9 @@ export function EnvironmentDetail() {
               </article>
             ))}
             <article className="cat-panel">
-              <h2>Conditions</h2>
+              <h2>
+                <Icon name="layers" /> Conditions
+              </h2>
               {a.status?.conditions?.length ? (
                 a.status.conditions.map((c) => (
                   <p className="condition" key={c.type}>

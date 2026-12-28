@@ -17,11 +17,12 @@ test('Argo UI against a local HTTP fixture (no cluster)', async (t) => {
   const {
     default: client,
     InvalidResponse,
+    UnconfirmedChange,
     describeError,
   } = await vite.ssrLoadModule('/src/api/client.ts');
   let token = 'existing',
     redirect;
-  Object.defineProperty(globalThis, 'localStorage', {
+  Object.defineProperty(globalThis, 'sessionStorage', {
     configurable: true,
     value: {
       getItem: () => token,
@@ -102,6 +103,37 @@ test('Argo UI against a local HTTP fixture (no cluster)', async (t) => {
     await api.delete('example', 'team');
     assert.equal(last.method, 'DELETE');
     assert.equal(last.url, route);
+  });
+  await t.test(
+    'Accept a pending resource without status or revision and reject mismatched identity',
+    async () => {
+      status = 200;
+      body = app;
+      assert.equal((await api.get('example', 'team')).status, undefined);
+      await assert.rejects(api.get('example', 'other'), InvalidResponse);
+      await assert.rejects(api.get('unrelated', 'team'), InvalidResponse);
+      await assert.rejects(api.get('create', 'team'));
+    },
+  );
+  await t.test('Reject stale PATCH responses and accept whole-second precision', async () => {
+    body = app;
+    await assert.rejects(
+      api.update('example', { spec: { expirationDate: '2035-01-02T00:00:00Z' } }, 'team'),
+      UnconfirmedChange,
+    );
+    await api.update(
+      'example',
+      { spec: { expirationDate: '2035-01-01T00:00:00.500Z', path: 'ignored' } },
+      'team',
+    );
+    assert.deepEqual(Object.keys(last.payload.spec), ['expirationDate']);
+  });
+  await t.test('Reject unconfirmed creation and malformed conditions', async () => {
+    body = app;
+    status = 200;
+    await assert.rejects(api.create(app), UnconfirmedChange);
+    body = { ...app, status: { conditions: {} } };
+    await assert.rejects(api.get('example', 'team'), InvalidResponse);
   });
   await t.test('Read-only access check uses candidate token', async () => {
     status = 200;

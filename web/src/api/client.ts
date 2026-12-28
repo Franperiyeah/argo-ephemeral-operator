@@ -7,8 +7,11 @@ const apiClient = axios.create({
   timeout: 15000,
 });
 
+export class UnconfirmedChange extends Error {}
 export class InvalidResponse extends Error {}
 export function describeError(error: unknown) {
+  if (error instanceof UnconfirmedChange)
+    return 'The API did not confirm the requested change. Refresh before retrying.';
   if (error instanceof InvalidResponse)
     return 'Unexpected API response. Check the API URL and reverse proxy.';
   if (!axios.isAxiosError(error))
@@ -34,7 +37,7 @@ export function describeError(error: unknown) {
 
 apiClient.interceptors.request.use((config) => {
   if (!demo && !config.headers.has('Authorization')) {
-    const token = localStorage.getItem('k8s_token');
+    const token = sessionStorage.getItem('k8s_token');
     if (token) config.headers.Authorization = 'Bearer ' + token;
   }
   return config;
@@ -44,9 +47,9 @@ apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     if (!demo && axios.isAxiosError(error) && error.response?.status === 401) {
-      const current = localStorage.getItem('k8s_token');
+      const current = sessionStorage.getItem('k8s_token');
       if (current && error.config?.headers.Authorization === 'Bearer ' + current) {
-        localStorage.removeItem('k8s_token');
+        sessionStorage.removeItem('k8s_token');
         window.location.replace('/settings?expired=1');
       }
     }

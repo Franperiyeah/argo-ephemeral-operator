@@ -12,7 +12,7 @@ export function Flow({ app }: { app: Pick<App, 'spec'> & Partial<Pick<App, 'stat
     [
       'refresh',
       'Argo CD',
-      t?.argoApplicationName || 'Not reported',
+      t?.argoApplicationName || (t ? 'Not reported' : 'Created by operator'),
       s.syncPolicy?.automated ? 'Automated sync' : 'Manual sync',
     ],
     [
@@ -27,7 +27,9 @@ export function Flow({ app }: { app: Pick<App, 'spec'> & Partial<Pick<App, 'stat
       {steps.map(([icon, k, v, desc], i) => (
         <li key={k}>
           <div>
-            <Icon name={icon} size={18} />
+            <span className="flow-icon">
+              <Icon name={icon} size={17} />
+            </span>
             {k}
           </div>
           <strong>{v}</strong>

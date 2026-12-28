@@ -69,7 +69,7 @@ export const demoAdapter: import('axios').AxiosAdapter = async (config) => {
   const name = decodeURIComponent(path.split('/').pop()!);
   let data: unknown;
   if (path === '/metrics') {
-    const count = (phase: Phase) => rows.filter((r) => r.status.phase === phase).length;
+    const count = (phase: Phase) => rows.filter((r) => r.status?.phase === phase).length;
     data = {
       totalEnvironments: rows.length,
       creatingEnvironments: count('Creating'),
@@ -98,7 +98,7 @@ export const demoAdapter: import('axios').AxiosAdapter = async (config) => {
           ? {
               ...app,
               status:
-                app.status.phase === 'Expiring' &&
+                app.status?.phase === 'Expiring' &&
                 Date.parse(JSON.parse(config.data).spec.expirationDate) > Date.now() + 3600000
                   ? { ...app.status, phase: 'Active' as const }
                   : app.status,

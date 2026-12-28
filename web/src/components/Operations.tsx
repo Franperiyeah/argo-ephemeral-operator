@@ -1,3 +1,4 @@
+import { Icon } from './Icon';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import type { EphemeralApplication as App } from '../api/types';
@@ -10,44 +11,75 @@ export const expires = (a: App) => Date.parse(a.spec.expirationDate);
 const hour = 3600000;
 type Selection = { rows: App[]; inspect: (app: App) => void };
 export function Attention({ rows, inspect, now }: { now: number } & Selection) {
+  const [group, open] = useState<number>();
   const soon = rows.filter((a) => expires(a) <= now + hour);
   const failed = rows.filter((a) => a.status?.phase === 'Failed');
+  const groups = [failed, soon];
+  const itemsInView = group === undefined ? undefined : groups[group];
   if (!soon.length && !failed.length) return null;
   return (
     <div className="attention">
-      {[failed, soon].map((items, i) => {
+      {groups.map((items, i) => {
         const app = items[0];
         if (!app) return null;
         return (
           <button
             key={i}
             className={'signal ' + (i ? 'Expiring' : 'Failed')}
-            onClick={() => inspect(app)}
+            onClick={() => (items.length > 1 ? open(i) : inspect(app))}
           >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              aria-hidden="true"
-            >
-              <circle cx="12" cy="12" r="9" />
-              <path d={i ? 'M12 6v6l4 2' : 'M12 7v6m0 2v2'} />
-            </svg>
-            <span>
+            <span className="signal-mark">
+              <Icon name={i ? 'clock' : 'error'} size={17} />
+            </span>
+            <span className="signal-copy">
               <strong>
-                {i ? 'Due within 1h or overdue' : 'Failed deployments'} · {items.length}
+                {items.length > 1
+                  ? i
+                    ? 'Due within 1h or overdue'
+                    : 'Failed deployments'
+                  : i
+                    ? expires(app) <= now
+                      ? 'Expiration reached'
+                      : 'Expires within an hour'
+                    : 'Deployment failed'}
               </strong>
               <span>
                 {identity(app)}
-                {i ? '' : ' · Review status'}
+                {items.length > 1 ? ' · +' + (items.length - 1) + ' more' : ''}
               </span>
             </span>
-            {i ? <Countdown date={app.spec.expirationDate} /> : null}
-            <span aria-hidden="true">→</span>
+            {i ? (
+              <Countdown date={app.spec.expirationDate} />
+            ) : (
+              <span className="review-link">Inspect</span>
+            )}
+            <Icon name="arrow" />
           </button>
         );
       })}
+      {itemsInView && (
+        <Dialog
+          title={group ? 'Due within 1h or overdue' : 'Failed deployments'}
+          close={() => open(undefined)}
+        >
+          <div className="queue">
+            {itemsInView.length === 0 && <p>No open items.</p>}
+            {itemsInView.map((item) => (
+              <button
+                key={identity(item)}
+                onClick={() => {
+                  open(undefined);
+                  inspect(item);
+                }}
+              >
+                <span>{identity(item)}</span>
+                <Countdown date={item.spec.expirationDate} />
+                <Icon name="arrow" />
+              </button>
+            ))}
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

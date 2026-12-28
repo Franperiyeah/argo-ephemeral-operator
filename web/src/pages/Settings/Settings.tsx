@@ -35,8 +35,11 @@ export function Settings() {
   }
   function save(value: string) {
     if (demo) return;
-    if (value) localStorage.setItem('k8s_token', value);
-    else localStorage.removeItem('k8s_token');
+    if (value) sessionStorage.setItem('k8s_token', value);
+    else {
+      sessionStorage.removeItem('k8s_token');
+      localStorage.removeItem('k8s_token');
+    }
     client.clear();
     set('');
     notify(value ? 'Token saved.' : 'Token removed.');
@@ -75,8 +78,8 @@ export function Settings() {
           >
             <p>
               Access is checked with a read-only metrics request before saving. Use a Kubernetes
-              ServiceAccount token. This browser stores it locally until you clear it or the session
-              is rejected. Use a trusted device.
+              ServiceAccount token. This tab keeps the token in session storage. Clear the token
+              when finished. Use a trusted device.
             </p>
             <label>
               ServiceAccount token

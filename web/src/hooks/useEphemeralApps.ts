@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ephemeralAppsApi } from '../api/ephemeralApps';
-import type { CreateEnvironmentRequest, EphemeralApplication } from '../api/types';
+import type { CreateEnvironmentRequest } from '../api/types';
 
 const QUERY_KEY = 'ephemeralApps';
 
@@ -62,7 +62,7 @@ export const useExtendExpiration = () => {
       ephemeralAppsApi.update(
         name,
         {
-          spec: { expirationDate } as EphemeralApplication['spec'],
+          spec: { expirationDate },
         },
         namespace,
       ),

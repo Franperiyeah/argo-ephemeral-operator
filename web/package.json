@@ -10,7 +10,7 @@
     "build:demo": "npm run css && tsc && vite build --mode demo --base ./ --outDir dist-demo",
     "preview": "vite preview",
     "lint": "eslint src --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
-    "test:api": "node --test tests/api.test.mjs",
+    "test:api": "node --test --test-concurrency=1 tests/api.test.mjs tests/demo.test.mjs",
     "demo": "npm run css && vite --mode demo"
   },
   "dependencies": {

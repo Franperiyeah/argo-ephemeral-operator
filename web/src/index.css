@@ -471,15 +471,15 @@ time {
   flex: none;
   color: var(--tone);
 }
-.signal > span:first-of-type {
+.signal .signal-copy {
   flex: 1;
   overflow-wrap: anywhere;
 }
-.signal strong,
-.signal span span {
+.signal-copy strong,
+.signal-copy > span {
   display: block;
 }
-.signal span span {
+.signal-copy > span {
   color: var(--quiet);
   margin-top: 4px;
   font-size: 0.78rem;
@@ -657,7 +657,7 @@ button.inspect-status {
     justify-content: flex-end;
   }
   .records > .cat-toolbar:not(.pager) input {
-    width: clamp(220px, 24vw, 340px);
+    width: 100%;
   }
   .records > .cat-toolbar:not(.pager) select {
     max-width: 210px;
@@ -868,6 +868,7 @@ button.btn-secondary:hover:enabled {
   border: 0;
   border-radius: 0;
   padding: 16px 21px;
+  text-align: left;
   min-width: 0;
 }
 .cat-stat + .cat-stat {
@@ -878,7 +879,7 @@ button.btn-secondary:hover:enabled {
   display: flex;
   gap: 7px;
   align-items: center;
-  grid-column: 1/-1;
+  grid-column: 1;
   font-weight: 500;
 }
 .metric-name .glyph {
@@ -897,23 +898,6 @@ button.btn-secondary:hover:enabled {
 }
 .metric-data small {
   font-size: 0.75rem;
-}
-.ticks {
-  display: flex;
-  gap: 2px;
-  align-items: center;
-  height: 26px;
-}
-.ticks i {
-  display: block;
-  width: 2px;
-  height: 14px;
-  background: var(--cat-color-border);
-  border-radius: 1px;
-}
-.ticks i.lit {
-  background: var(--tone, var(--quiet));
-  height: 19px;
 }
 .records {
   border: 1px solid var(--cat-color-border);
@@ -1097,15 +1081,8 @@ button.inspect-status {
   right: 50%;
   transform: rotate(90deg);
 }
-@media (max-width: 1120px) {
-  .ticks i:nth-child(even) {
-    display: none;
-  }
-}
+
 @media (max-width: 930px) {
-  .ticks {
-    display: none;
-  }
   .launcher span,
   .launcher kbd {
     display: none;
@@ -1143,9 +1120,6 @@ button.inspect-status {
   .word {
     margin-right: auto;
   }
-  .ticks {
-    display: flex;
-  }
 }
 @media (max-width: 540px) {
   .shell {
@@ -1166,9 +1140,6 @@ button.inspect-status {
     height: 24px;
     margin: 0;
   }
-  .ticks {
-    display: none;
-  }
   .viewbar {
     padding: 12px 12px 0;
   }
@@ -1185,7 +1156,7 @@ button.inspect-status {
     display: grid;
     grid-template-columns: 1fr 1fr;
   }
-  .records input.cat-control {
+  .records .find {
     grid-column: 1/-1;
   }
   .records .cat-control {
@@ -1367,5 +1338,407 @@ button.inspect-status {
   }
   .cat-drawer .cat-tab {
     font-size: 0.78rem;
+  }
+}
+
+/* Summary and inspection */
+.cat-stats .cat-stat {
+  position: relative;
+  grid-template-columns: minmax(0, 1fr) 48px;
+  grid-template-rows: auto auto;
+  align-items: center;
+  gap: 5px 12px;
+  color: var(--cat-color-text);
+  font-family: inherit;
+}
+.cat-stat .metric-name {
+  grid-area: 1/1;
+}
+.cat-stat .metric-data {
+  grid-area: 2/1;
+}
+.dial {
+  grid-area: 1/2/3/3;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--tone, var(--quiet));
+  width: 48px;
+}
+.dial > svg {
+  grid-area: 1/1;
+  max-width: 100%;
+}
+.dial .glyph {
+  color: var(--cat-color-text);
+}
+.cat-stat[aria-pressed='true']:not(.Total) {
+  box-shadow: inset 0 -2px var(--tone);
+  background: color-mix(in srgb, var(--tone) 6%, transparent);
+}
+.cat-stats button:hover {
+  background: var(--cat-color-secondary);
+}
+.cat-stat:focus-visible,
+.lane:focus-visible {
+  outline-offset: -4px;
+}
+.attention button.signal {
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--tone) 7%, var(--cat-color-surface)),
+    var(--cat-color-surface)
+  );
+  border-color: color-mix(in srgb, var(--tone) 25%, var(--cat-color-border));
+  gap: 13px;
+}
+.signal-mark,
+.flow-icon {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  background: color-mix(in srgb, var(--tone, var(--quiet)) 11%, var(--cat-color-surface));
+  border-radius: 9px;
+}
+.signal-mark svg {
+  color: var(--cat-color-text);
+}
+.attention button.signal:hover {
+  box-shadow: none;
+  border-color: var(--tone);
+}
+.signal-copy strong {
+  font-weight: 600;
+}
+.signal .review-link {
+  font-size: 0.8rem;
+  color: var(--quiet);
+}
+.signal > svg:last-child {
+  width: 16px;
+  color: var(--quiet);
+}
+.signal-copy > span {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.75rem;
+}
+.records .find {
+  position: relative;
+  min-width: 0;
+  width: clamp(210px, 23vw, 340px);
+}
+.records .find input.cat-control {
+  width: 100%;
+  padding-inline: 34px;
+}
+.find > svg,
+.find kbd {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--quiet);
+  pointer-events: none;
+}
+.find > svg {
+  left: 11px;
+}
+.find kbd {
+  right: 10px;
+  border: 1px solid var(--cat-color-border);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+.sort-cue {
+  vertical-align: -2px;
+  margin-left: 3px;
+}
+th:not([aria-sort]) .sort-cue {
+  opacity: 0.55;
+}
+th[aria-sort] button {
+  color: var(--cat-color-text);
+}
+.records .pager {
+  margin: 0;
+  padding: 11px 16px;
+  justify-content: space-between;
+}
+.records .pager label {
+  margin: 0 0 0 auto;
+}
+.records .pager small {
+  margin: 0;
+}
+.records .pager .btn {
+  padding: 5px 12px;
+  min-height: 32px;
+}
+.cat-table .pill {
+  padding: 5px 10px;
+  font-weight: 550;
+}
+.cat-table time,
+.topology time,
+.lane time {
+  font:
+    0.84rem ui-monospace,
+    Consolas,
+    monospace;
+  letter-spacing: -0.02em;
+}
+.records .zero {
+  margin: 12px 16px 18px;
+  padding: 38px 12px;
+  border: 0;
+}
+.zero > svg {
+  color: var(--quiet);
+}
+.zero p {
+  margin: 0 0 10px;
+}
+.cat-table .actions button {
+  border-radius: 7px;
+}
+.actions button:last-child:hover {
+  background: var(--cat-color-danger);
+  color: var(--cat-color-on-danger);
+}
+.flow li {
+  box-shadow: var(--lift);
+  border-radius: 12px;
+}
+.flow li div {
+  font-size: 0.86rem;
+}
+.flow-icon {
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--cat-color-border);
+  background: var(--cat-color-secondary);
+}
+.flow li div svg {
+  color: var(--cat-color-text);
+}
+.flow li strong {
+  margin-top: 5px;
+}
+.topology .cat-toolbar {
+  margin-bottom: 22px;
+}
+.topology {
+  background:
+    radial-gradient(var(--cat-color-border) 0.85px, transparent 1px) 0 0 / 14px 14px,
+    var(--cat-color-background);
+}
+.topology time {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+.topology time::before {
+  content: 'Remaining';
+  font:
+    0.8rem 'Segoe UI',
+    sans-serif;
+  color: var(--quiet);
+}
+.inspect article {
+  border-radius: 12px;
+}
+.inspect dl {
+  margin-bottom: 0;
+}
+.inspect h2,
+.access h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.inspect h2 svg {
+  color: var(--quiet);
+}
+.cat-drawer .cat-dialog-header {
+  border-top: 3px solid var(--accent);
+}
+.cat-dialog-body .cat-tabs {
+  background: var(--cat-color-secondary);
+  padding: 4px;
+  border-radius: 10px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+}
+.cat-dialog-body .cat-tabs button.cat-tab {
+  background: none;
+  border: none;
+  color: var(--quiet);
+  border-radius: 7px;
+  min-height: 36px;
+  font-weight: 550;
+}
+.cat-dialog-body .cat-tabs button.cat-tab[aria-selected='true'] {
+  background: var(--cat-color-surface);
+  color: var(--cat-color-text);
+  box-shadow: var(--lift);
+}
+.cat-dialog-body .cat-tabs button:hover {
+  color: var(--cat-color-text);
+}
+#create-app .cat-tab-content {
+  padding-inline: 3px;
+  border: 0;
+}
+#create-app .cat-control,
+.palette .cat-control {
+  border-radius: 8px;
+  min-height: 40px;
+}
+.cat-dialog-body .cat-control:focus-visible,
+.find input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.palette [role='option'][aria-selected='true']::after {
+  content: '↵';
+  color: var(--quiet);
+}
+.cat-drawer .cat-dialog-body {
+  scroll-padding: 14px;
+}
+@media (min-width: 1080px) {
+  .records > .cat-toolbar:not(.pager) {
+    align-items: center;
+    min-height: 66px;
+  }
+  .records .viewbar {
+    padding-block: 14px;
+  }
+}
+@media (max-width: 850px) {
+  .records .find {
+    flex: 1 1 200px;
+  }
+  .cat-stats .cat-stat {
+    padding: 13px 15px;
+  }
+  .records .viewbar {
+    padding-bottom: 0;
+  }
+}
+@media (max-width: 540px) {
+  .cat-stats .cat-stat {
+    grid-template-columns: minmax(0, 1fr) 37px;
+    padding: 10px 12px;
+    gap: 3px;
+  }
+  .dial,
+  .dial > svg:first-child {
+    width: 37px;
+    height: 37px;
+  }
+  .dial .glyph {
+    width: 14px;
+    height: 14px;
+  }
+  .attention button.signal {
+    gap: 9px;
+    padding: 10px 11px;
+  }
+  .signal .review-link {
+    display: none;
+  }
+  .signal .signal-mark {
+    width: 27px;
+    height: 27px;
+  }
+  .signal-copy > span {
+    font-size: 0.7rem;
+  }
+  .signal time {
+    font-size: 0.8rem;
+  }
+  .records .find {
+    width: 100%;
+  }
+  .records .pager {
+    justify-content: center;
+    gap: 8px;
+  }
+  .records .pager label {
+    width: auto;
+    margin: 0;
+  }
+  .records .pager small {
+    flex-basis: 100%;
+    text-align: center;
+  }
+  .cat-dialog-body .cat-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .topology .cat-toolbar {
+    align-items: start;
+    gap: 8px;
+    flex-direction: column;
+  }
+}
+@media (max-width: 370px) {
+  .metric-data small {
+    display: none;
+  }
+  .signal > svg:last-child {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dial circle {
+    transition: stroke-dashoffset 0.35s ease;
+  }
+  .signal:hover > svg:last-child {
+    transform: translateX(2px);
+  }
+  .cat-stats button,
+  .signal > svg:last-child {
+    transition:
+      background-color 0.15s,
+      transform 0.15s;
+  }
+}
+
+.queue {
+  max-height: 60dvh;
+  overflow: auto;
+}
+.queue button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 12px;
+  padding: 15px 8px;
+  font-size: 0.87rem;
+}
+.queue button span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.queue button:hover {
+  background: var(--cat-color-secondary);
+}
+.queue button:focus-visible {
+  outline-offset: -3px;
+}
+.cat-stat .metric-data {
+  min-width: 0;
+}
+.cat-stat .metric-data b {
+  font-size: clamp(1.25rem, 2vw, 1.75rem);
+}
+@media (max-width: 680px) {
+  .records .cat-toolbar .find {
+    flex-basis: 100%;
   }
 }

@@ -18,7 +18,7 @@ Run `npm run build:demo` and serve only the contents of `dist-demo/` from a stat
 
 ## Connected console
 
-Run `npm run dev` with the Go service on localhost port 8080. Open Settings and use Test and save. This checks GET /api/v1/metrics before saving the token in browser local storage. Clear the token when finished. Use an authorized test cluster. Changes in this mode affect real resources.
+Run `npm run dev` with the Go service on localhost port 8080. Open Settings and use Test and save. This checks GET /api/v1/metrics before saving the token in tab-scoped session storage. Clear the token when finished. Use an authorized test cluster. Changes in this mode affect real resources.
 
 Run `npm run build` for the connected UI in dist/. Serve it behind the existing reverse proxy with SPA fallback and /api forwarding. Keep it separate from the public demo.
 
